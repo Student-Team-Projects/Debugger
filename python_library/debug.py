@@ -66,6 +66,14 @@ _original_stderr_buffer = sys.stderr.buffer
 _original_os_write = os.write
 _original_print = builtins.print
 
+_stdout_fd = _original_stdout.fileno()
+_stderr_fd = _original_stderr.fileno()
+
+_line_buffers = {
+    STREAM_STDOUT: bytearray(),
+    STREAM_STDERR: bytearray(),
+}
+
 
 def emit(payload, stream):
     if stream == STREAM_STDOUT:
@@ -92,6 +100,20 @@ def emit(payload, stream):
     buffer.write(header + payload)
     buffer.flush()
 
+def emit_lines(payload, stream):
+    buffer = _line_buffers[stream]
+    buffer.extend(payload)
+
+    while True:
+        newline = buffer.find(b"\n")
+
+        if newline == -1:
+            break
+
+        line = bytes(buffer[:newline + 1])
+        del buffer[:newline + 1]
+
+        emit(line, stream)
 
 class BinaryOutput:
     def __init__(self, stream):
@@ -104,7 +126,7 @@ class BinaryOutput:
         data = bytes(data)
 
         if data:
-            emit(data, self.stream)
+            emit_lines(data, self.stream)
 
         return len(data)
 
@@ -144,7 +166,7 @@ class Output:
         payload = text.encode(self.encoding, self.errors)
 
         if payload:
-            emit(payload, self.stream)
+            emit_lines(payload, self.stream)
 
         return len(text)
 
@@ -204,9 +226,9 @@ def print_def(*args, sep=" ", end="\n", file=None, flush=False):
 
 
 def intercepted_os_write(fd, data):
-    if fd == 1:
+    if fd == _stdout_fd:
         stream = STREAM_STDOUT
-    elif fd == 2:
+    elif fd == _stderr_fd:
         stream = STREAM_STDERR
     else:
         return _original_os_write(fd, data)
@@ -214,10 +236,15 @@ def intercepted_os_write(fd, data):
     data = bytes(data)
 
     if data:
-        emit(data, stream)
+        emit_lines(data, stream)
 
     return len(data)
 
+def flush_pending_lines():
+    for stream, buffer in _line_buffers.items():
+        if buffer:
+            emit(bytes(buffer), stream)
+            buffer.clear()
 
 # Interception lifecycle
 
@@ -246,6 +273,8 @@ def uninstall_output_interception():
     _debug_depth -= 1
 
     if _debug_depth == 0:
+        flush_pending_lines()
+
         _output.flush()
         _error.flush()
 

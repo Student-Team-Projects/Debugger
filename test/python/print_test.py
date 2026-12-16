@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+
+project_dir = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(project_dir))
 
 super = 3
 
@@ -6,7 +11,7 @@ def fun1():
     global super
     super = 4
 
-from python_library.debug_old import debug
+from python_library.debug import debug
 debug_active_flag = True
 
 debug(fun1)()

@@ -1,10 +1,10 @@
-﻿import sys, os
+import sys, os
 from pathlib import Path
 
 project_dir = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(project_dir))
 
-from python_library.debug_new import debug
+from python_library.debug import debug
 
 debug_active_flag = True
 
