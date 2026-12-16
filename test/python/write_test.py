@@ -6,9 +6,6 @@ sys.path.insert(0, str(project_dir))
 
 from python_library.debug import debug
 
-debug_active_flag = True
-
-
 
 @debug
 def child():

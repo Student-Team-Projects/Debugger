@@ -19,6 +19,7 @@ STREAM_STDERR = 2
 _HEADER_FMT = "@IBiiqI0q"
 
 debug_active_flag = True
+debug_try = True
 
 
 # Virtual PID management
@@ -290,6 +291,15 @@ def uninstall_output_interception():
 def debug(fun):
     @functools.wraps(fun)
     def wrapper(*args, **kwargs):
+        global debug_try
+        global debug_active_flag
+        
+        if debug_try:
+            debug_try = False
+            debug_var = os.getenv("DEBUG")
+            if debug_var is None:
+                debug_active_flag = False
+
         if not debug_active_flag:
             return fun(*args, **kwargs)
 
