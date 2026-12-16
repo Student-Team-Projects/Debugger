@@ -126,7 +126,7 @@ void writeLine(ofstream& result, string line, string timeStr, bool isError) {
 
     result << "<tr><td class=\"entry-time\">";
     result << put_time(localtime(&time), "%Y-%m-%d %H:%M:%S");
-    result << "</td><td><td>&nbsp;</td><td><table style=\"border-collapse:collapse; border-spacing:0\">";
+    result << "</td><td><td class=\"entry-log\">&nbsp;</td><td><table style=\"border-collapse:collapse; border-spacing:0\">";
 
     auto params = parse_params(line);
     setting& current_setting = (!isError) ? current_setting_normal : current_setting_error;
